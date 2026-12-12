@@ -62,6 +62,20 @@ function makeCar(){let g=new THREE.Group();let body=new THREE.Mesh(new THREE.Box
  const wheelGeo=new THREE.CylinderGeometry(.42,.42,.28,16),wheelMat=mat(0x17191d);for(let x of [-1.08,1.08])for(let z of [-1.35,1.35]){let wh=new THREE.Mesh(wheelGeo,wheelMat);wh.rotation.z=Math.PI/2;wh.position.set(x,.48,z);wh.castShadow=true;g.add(wh)}
  let lightMat=new THREE.MeshBasicMaterial({color:0xfff1c2});for(let x of [-.72,.72]){let l=new THREE.Mesh(new THREE.BoxGeometry(.38,.18,.06),lightMat);l.position.set(x,.85,2.13);g.add(l)}return g}
 const car=makeCar();car.position.set(0,0,8);scene.add(car);
+
+// Moving city traffic on the main east-west roads.
+const traffic=[];
+function makeTrafficCar(color){
+ const g=new THREE.Group(),paint=mat(color,.4),glass=mat(0x263b4b,.22);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(1.9,.62,3.7),paint);base.position.y=.72;base.castShadow=true;g.add(base);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.5,.7,1.8),glass);cabin.position.set(0,1.3,-.2);cabin.castShadow=true;g.add(cabin);
+ const tireMat=mat(0x17191d),wheelGeo=new THREE.CylinderGeometry(.34,.34,.22,12);
+ for(const x of [-.98,.98])for(const z of [-1.15,1.15]){const w=new THREE.Mesh(wheelGeo,tireMat);w.rotation.z=Math.PI/2;w.position.set(x,.4,z);g.add(w)}
+ return g;
+}
+const trafficColors=[0xd84a43,0xe0e2e5,0x2878b9,0xd0a52c,0x333943,0x4b9b72];
+for(let i=0;i<12;i++){const lane=[-42,0,42][i%3],direction=i%2===0?1:-1;const npc=makeTrafficCar(trafficColors[i%trafficColors.length]);npc.position.set(-220+(i*37)%440,0,lane+(direction>0?-2.5:2.5));npc.rotation.y=direction>0?Math.PI/2:-Math.PI/2;scene.add(npc);traffic.push({mesh:npc,direction,speed:7+(i%4)*2})}
+
 const keys={gas:false,brake:false,left:false,right:false};let velocity=0,heading=0;
 function bind(btn,key){const down=e=>{e.preventDefault();keys[key]=true},up=e=>{e.preventDefault();keys[key]=false};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,up))}
 document.querySelectorAll('[data-key]').forEach(b=>bind(b,b.dataset.key));
@@ -71,6 +85,7 @@ document.getElementById('reset').onclick=()=>{car.position.set(0,0,8);heading=0;
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(document.hidden)return;
  if(keys.gas)velocity=Math.min(velocity+18*dt,32);else if(keys.brake)velocity=Math.max(velocity-28*dt,-10);else velocity*=Math.pow(.985,dt*60);
  if(Math.abs(velocity)>.25){let steer=(keys.left?1:0)-(keys.right?1:0);heading+=steer*dt*1.7*Math.min(1,Math.abs(velocity)/7)*Math.sign(velocity);car.position.x+=Math.sin(heading)*velocity*dt;car.position.z+=Math.cos(heading)*velocity*dt}
+ for(const npc of traffic){npc.mesh.position.x+=npc.direction*npc.speed*dt;if(npc.mesh.position.x>245)npc.mesh.position.x=-245;if(npc.mesh.position.x< -245)npc.mesh.position.x=245}
  car.rotation.y=heading;const target=new THREE.Vector3(car.position.x-Math.sin(heading)*10,6.5,car.position.z-Math.cos(heading)*10);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(car.position.x,1.1,car.position.z);
  document.getElementById('speedNum').textContent=Math.round(Math.abs(velocity)*3.6);renderer.render(scene,camera)}
 animate();document.getElementById('loading').remove();
