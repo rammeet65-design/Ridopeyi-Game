@@ -85,7 +85,18 @@ function makeCar(){
  add(new THREE.BoxGeometry(2.12,.48,4.25),paint,0,.78,0);
  add(new THREE.BoxGeometry(2.02,.2,2.3),paint,0,1.03,-.85);
  add(new THREE.BoxGeometry(1.98,.18,1.25),paint,0,1.02,1.48);
- const cabin=add(new THREE.BoxGeometry(1.58,.78,2.02),glass,0,1.43,-.28);
+ // Glazed window panels leave the cockpit view open from inside.
+ add(new THREE.BoxGeometry(1.48,.56,.045),glass,0,1.46,.72);
+ add(new THREE.BoxGeometry(1.48,.52,.045),glass,0,1.45,-1.28);
+ for(const side of [-1,1])add(new THREE.BoxGeometry(.045,.52,1.82),glass,side*.79,1.46,-.28);
+ // Interior dashboard, steering wheel and front seats.
+ const interior=mat(0x171b22,.72),seatMat=mat(0x292b34,.82),screenMat=new THREE.MeshBasicMaterial({color:0x54b9d9});
+ add(new THREE.BoxGeometry(1.48,.22,.34),interior,0,1.12,.43);
+ add(new THREE.BoxGeometry(.46,.12,.025),screenMat,0,1.25,.47);
+ const steering=add(new THREE.TorusGeometry(.25,.035,8,20),dark,-.48,1.28,.2);steering.rotation.y=0;
+ add(new THREE.BoxGeometry(.12,.12,.12),chrome,-.48,1.28,.2);
+ for(const side of [-1,1]){add(new THREE.BoxGeometry(.62,.78,.62),seatMat,side*.43,.98,-.66);add(new THREE.BoxGeometry(.62,.5,.18),seatMat,side*.43,1.35,-.92)}
+ add(new THREE.BoxGeometry(.48,.06,.08),dark,0,1.83,-.28);
  add(new THREE.BoxGeometry(1.7,.09,2.12),paint,0,1.84,-.28);
  for(const side of [-1,1]){add(new THREE.BoxGeometry(.07,.54,1.72),paint,side*.82,1.42,-.28);add(new THREE.BoxGeometry(.08,.08,.32),chrome,side*1.02,1.35,.65);add(new THREE.BoxGeometry(.12,.16,.28),paint,side*1.08,1.38,.72)}
  add(new THREE.BoxGeometry(2.18,.22,.18),dark,0,.55,2.12);add(new THREE.BoxGeometry(2.18,.22,.18),dark,0,.55,-2.12);
