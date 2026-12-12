@@ -22,7 +22,7 @@
 <body>
 <div id="loading">BUILDING THE CITY…</div>
 <div id="hud"><div id="brand">RIDOPEYI <span style="color:#b78cff">GAME</span></div><div id="hint">OPEN WORLD DRIVE • CITY TEST BUILD</div><div id="speed"><span id="speedNum">0</span><small>KM/H</small></div></div>
-<button id="reset">↻ Reset car</button><div id="mission">MISSION: Reach the purple marker</div><div id="status">CITY • DAY</div><div id="toast">MISSION COMPLETE</div><canvas id="map" width="224" height="224"></canvas>
+<button id="reset">↻ Reset car</button><button id="cameraMode" style="position:fixed;right:16px;top:124px;pointer-events:auto;border:1px solid #ffffff88;border-radius:12px;background:#101827aa;color:white;padding:9px 12px">Camera: Chase</button><div id="mission">MISSION: Reach the purple marker</div><div id="status">CITY • DAY</div><div id="toast">MISSION COMPLETE</div><canvas id="map" width="224" height="224"></canvas>
 <div id="controls">
  <div class="pad"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div>
  <div class="pad" id="rightPad"><button class="ctrl" data-key="brake">▼</button><button class="ctrl" data-key="gas">▲</button><button class="ctrl" data-key="nitro">N₂O</button></div>
@@ -160,6 +160,7 @@ document.querySelectorAll('[data-key]').forEach(b=>bind(b,b.dataset.key));
 addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')keys.gas=true;if(e.key==='ArrowDown'||e.key==='s')keys.brake=true;if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;if(e.key==='ArrowRight'||e.key==='d')keys.right=true});
 addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='w')keys.gas=false;if(e.key==='ArrowDown'||e.key==='s')keys.brake=false;if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;if(e.key==='ArrowRight'||e.key==='d')keys.right=false});
 document.getElementById('reset').onclick=()=>{car.position.set(0,0,8);heading=0;velocity=0;car.rotation.y=0;showToast('CAR RESET')};
+let cockpitView=false;document.getElementById('cameraMode').onclick=()=>{cockpitView=!cockpitView;document.getElementById('cameraMode').textContent=cockpitView?'Camera: Cockpit':'Camera: Chase';showToast(cockpitView?'COCKPIT VIEW':'CHASE VIEW')};
 const skylineMat=[0x64717a,0x77838a,0x596873].map(c=>mat(c));for(let i=0;i<34;i++){const h=18+(i%7)*5,w=10+(i%3)*4,d=10+(i%4)*3;const a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),skylineMat[i%3]);const angle=i/34*Math.PI*2;a.position.set(Math.cos(angle)*245,h/2,Math.sin(angle)*245);a.castShadow=true;scene.add(a)}const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.72});for(let i=0;i<16;i++){const cloud=new THREE.Group();for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(3.2+(j%2),10,8),cloudMat);puff.position.set(j*3.5,Math.sin(j)*.7,Math.cos(j)*1.3);cloud.add(puff)}cloud.position.set((i%4-1.5)*95,48+(i%3)*9,Math.floor(i/4)*115-170);scene.add(cloud)}const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(document.hidden)return;
  const cycle=(clock.elapsedTime/180)%(Math.PI*2),day=Math.max(0,Math.sin(cycle)*.5+.5);const sky=new THREE.Color().setHSL(.56,.34,.16+day*.48);scene.background.copy(sky);scene.fog.color.copy(sky);sun.intensity=.25+day*2.0;sun.position.set(Math.cos(cycle)*80,18+day*90,Math.sin(cycle)*65);
  if(keys.gas)velocity=Math.min(velocity+(keys.nitro?30:18)*dt,keys.nitro?48:32);else if(keys.brake)velocity=Math.max(velocity-28*dt,-10);else velocity*=Math.pow(.985,dt*60);
@@ -177,7 +178,7 @@ const skylineMat=[0x64717a,0x77838a,0x596873].map(c=>mat(c));for(let i=0;i<34;i+
  }
  const wp=waypoints[waypointIndex];if(Math.hypot(car.position.x-wp.x,car.position.z-wp.z)<7){missionCount++;waypointIndex=(waypointIndex+1)%waypoints.length;setWaypoint();showToast('CHECKPOINT '+missionCount+' COMPLETE')}marker.rotation.y+=dt*1.4;drawMap();
  if(performance.now()>toastUntil)document.getElementById('toast').style.opacity='0';document.getElementById('status').textContent='CITY • '+(day>.52?'DAY':'NIGHT')+' • CHECKPOINTS '+missionCount;
- car.rotation.y=heading;const target=new THREE.Vector3(car.position.x-Math.sin(heading)*10,6.5,car.position.z-Math.cos(heading)*10);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(car.position.x,1.1,car.position.z);
+ car.rotation.y=heading;if(cockpitView){const inside=new THREE.Vector3(car.position.x+Math.sin(heading)*.28,1.48,car.position.z+Math.cos(heading)*.28);camera.position.lerp(inside,1-Math.pow(.001,dt));camera.lookAt(car.position.x+Math.sin(heading)*18,1.35,car.position.z+Math.cos(heading)*18)}else{const target=new THREE.Vector3(car.position.x-Math.sin(heading)*10,6.5,car.position.z-Math.cos(heading)*10);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(car.position.x,1.1,car.position.z)}
  document.getElementById('speedNum').textContent=Math.round(Math.abs(velocity)*3.6);renderer.render(scene,camera)}
 animate();document.getElementById('loading').remove();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
