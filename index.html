@@ -54,19 +54,38 @@ for(let ix=-2;ix<=2;ix++)for(let iz=-2;iz<=2;iz++){
   b.position.set(cx+side*8.1,.145,cz+off);scene.add(b);
  }
 }
-const buildingMats=[0x9b9a91,0x697b88,0xb3a18a,0x68706d,0x817b92].map(c=>mat(c));
-for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){if(Math.abs(x%1)<.1&&Math.abs(z%1)<.1){let bx=x*42+(x%2?13:-13),bz=z*42+(z%2?13:-13);if(Math.abs(bx)<22||Math.abs(bz)<22)continue;let h=8+Math.random()*27,w=9+Math.random()*9,d=9+Math.random()*9;let b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[Math.floor(Math.random()*buildingMats.length)]);b.position.set(bx,h/2,bz);b.castShadow=true;b.receiveShadow=true;scene.add(b);
- let roof=new THREE.Mesh(new THREE.BoxGeometry(w*.35,1,d*.35),mat(0x454a50));roof.position.set(bx,h+.5,bz);scene.add(roof);
- // Repeating reflective window bands on the street-facing building walls.
- const glassMat=new THREE.MeshStandardMaterial({color:0x9fc7d8,metalness:.35,roughness:.22,emissive:0x172d3a,emissiveIntensity:.12});
- const cols=Math.max(2,Math.floor(w/2.5)),rows=Math.max(2,Math.floor(h/3.2));
- for(let row=1;row<rows;row++)for(let col=0;col<cols;col++){
-  const wx=bx-w/2+(col+.5)*w/cols,wy=row*h/rows;
-  for(const face of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(w/cols*.48,1.05,.045),glassMat);win.position.set(wx,wy,bz+face*(d/2+.025));scene.add(win)}
-  const wz=bz-d/2+(col+.5)*d/cols;
-  for(const face of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(.045,1.05,d/cols*.48),glassMat);win.position.set(bx+face*(w/2+.025),wy,wz);scene.add(win)}
+const buildingMats=[0xc8bda7,0xd8d0bd,0xb9b5aa,0xd5c4a9,0xbfc7c2].map(c=>mat(c,.92));
+const roofMats=[0x51463d,0x65564a,0x4a4d50].map(c=>mat(c,.94));
+const windowMat=new THREE.MeshStandardMaterial({color:0x8eb6c8,metalness:.12,roughness:.28});
+const trimMat=mat(0xf0eadc,.8),doorMat=mat(0x5b4434,.8),hedgeMat=mat(0x315f35,.98);
+for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){
+ const bx=x*42+(x%2?13:-13),bz=z*42+(z%2?13:-13);
+ if(Math.abs(bx)<22||Math.abs(bz)<22)continue;
+ const w=10+Math.random()*3,d=9+Math.random()*3,h=3.8+Math.random()*.8;
+ const yard=new THREE.Mesh(new THREE.BoxGeometry(19,.12,19),mat(0x66904f,.98));
+ yard.position.set(bx,.04,bz);yard.receiveShadow=true;scene.add(yard);
+ const house=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[Math.floor(Math.random()*buildingMats.length)]);
+ body.position.y=h/2+.12;body.castShadow=true;body.receiveShadow=true;house.add(body);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,2.8,4),roofMats[Math.floor(Math.random()*roofMats.length)]);
+ roof.rotation.y=Math.PI/4;roof.position.y=h+1.35;roof.castShadow=true;house.add(roof);
+ const frontZ=d/2+.035;
+ for(const side of [-1,1]){
+  const win=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.05,.07),windowMat);
+  win.position.set(side*2.55,2.05,frontZ);house.add(win);
+  const frame=new THREE.Mesh(new THREE.BoxGeometry(1.42,1.2,.09),trimMat);
+  frame.position.set(side*2.55,2.05,frontZ-.025);frame.scale.z=.35;house.add(frame);
  }
-}}
+ const door=new THREE.Mesh(new THREE.BoxGeometry(1.05,2.25,.12),doorMat);
+ door.position.set(0,1.25,frontZ+.035);house.add(door);
+ const garage=new THREE.Mesh(new THREE.BoxGeometry(3.1,2.5,.12),mat(0xaaa99e,.85));
+ garage.position.set(-w*.29,1.38,frontZ+.04);house.add(garage);
+ house.position.set(bx,0,bz);scene.add(house);
+ for(const side of [-1,1]){
+  const hedge=new THREE.Mesh(new THREE.BoxGeometry(4,.85,.75),hedgeMat);
+  hedge.position.set(bx+side*7,.48,bz+5.2);hedge.castShadow=true;scene.add(hedge);
+ }
+}
 
 // Extra city details: sidewalks, trees, street lamps and parked cars.
 const sidewalkMat=mat(0xaaa99e),trunkMat=mat(0x65452d),leafMats=[0x286b3d,0x347c43,0x477f39].map(c=>mat(c));
