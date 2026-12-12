@@ -41,6 +41,7 @@ function road(x,z,w,d){let m=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),roadM
  if(w>d){for(let xx=x-w/2+5;xx<x+w/2-2;xx+=10){let l=new THREE.Mesh(new THREE.BoxGeometry(4,.025,.16),lineMat);l.position.set(xx,.13,z);scene.add(l)}}else{for(let zz=z-d/2+5;zz<z+d/2-2;zz+=10){let l=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,4),lineMat);l.position.set(x,.13,zz);scene.add(l)}}
 }
 for(let i=-3;i<=3;i++){road(0,i*42,500,13);road(i*42,0,13,500)}
+const crossMat=mat(0xe7e5d9);for(let ix=-2;ix<=2;ix++)for(let iz=-2;iz<=2;iz++){const x=ix*42,z=iz*42;for(let side of [-1,1])for(let n=0;n<7;n++){const off=(n-3)*1.65;const a=new THREE.Mesh(new THREE.BoxGeometry(1.05,.035,.95),crossMat);a.position.set(x+off,.145,z+side*8.1);scene.add(a);const b=new THREE.Mesh(new THREE.BoxGeometry(.95,.035,1.05),crossMat);b.position.set(x+side*8.1,.145,z+off);scene.add(b)}}
 const crossingMat=mat(0xe5e2d7);
 for(let ix=-2;ix<=2;ix++)for(let iz=-2;iz<=2;iz++){
  const cx=ix*42,cz=iz*42;
@@ -87,11 +88,14 @@ function makeCar(){
  const cabin=add(new THREE.BoxGeometry(1.58,.78,2.02),glass,0,1.43,-.28);
  add(new THREE.BoxGeometry(1.7,.09,2.12),paint,0,1.84,-.28);
  for(const side of [-1,1]){add(new THREE.BoxGeometry(.07,.54,1.72),paint,side*.82,1.42,-.28);add(new THREE.BoxGeometry(.08,.08,.32),chrome,side*1.02,1.35,.65);add(new THREE.BoxGeometry(.12,.16,.28),paint,side*1.08,1.38,.72)}
- add(new THREE.BoxGeometry(2.18,.22,.18),dark,0,.55,2.12);add(new THREE.BoxGeometry(2.18,.22,.18),dark,0,.55,-2.12);add(new THREE.BoxGeometry(.82,.19,.045),dark,0,.68,2.145);add(new THREE.BoxGeometry(.34,.12,.05),chrome,0,.69,2.18);for(const side of [-1,1]){add(new THREE.BoxGeometry(.22,.12,.28),dark,side*1.12,1.42,-.62);add(new THREE.BoxGeometry(.2,.1,.18),paint,side*1.19,1.43,-.62)}
+ add(new THREE.BoxGeometry(2.18,.22,.18),dark,0,.55,2.12);add(new THREE.BoxGeometry(2.18,.22,.18),dark,0,.55,-2.12);
+ add(new THREE.BoxGeometry(.82,.19,.045),dark,0,.68,2.145);add(new THREE.BoxGeometry(.34,.12,.05),chrome,0,.69,2.18);
+ for(const side of [-1,1]){add(new THREE.BoxGeometry(.22,.12,.28),dark,side*1.12,1.42,-.62);add(new THREE.BoxGeometry(.2,.1,.18),paint,side*1.19,1.43,-.62)}add(new THREE.BoxGeometry(.82,.19,.045),dark,0,.68,2.145);add(new THREE.BoxGeometry(.34,.12,.05),chrome,0,.69,2.18);for(const side of [-1,1]){add(new THREE.BoxGeometry(.22,.12,.28),dark,side*1.12,1.42,-.62);add(new THREE.BoxGeometry(.2,.1,.18),paint,side*1.19,1.43,-.62)}
  const wheelGeo=new THREE.CylinderGeometry(.43,.43,.3,20),wheelMat=mat(0x111419,.8),hubMat=mat(0x9ca6b0,.28);
  for(let x of [-1.08,1.08])for(let z of [-1.38,1.38]){const wh=add(wheelGeo,wheelMat,x,.48,z);wh.rotation.z=Math.PI/2;const hub=add(new THREE.CylinderGeometry(.2,.2,.315,16),hubMat,x,.48,z);hub.rotation.z=Math.PI/2}
  const head=new THREE.MeshBasicMaterial({color:0xfff1c2}),tail=new THREE.MeshBasicMaterial({color:0xff2525});
  for(let x of [-.72,.72]){add(new THREE.BoxGeometry(.42,.2,.05),head,x,.86,2.14);add(new THREE.BoxGeometry(.38,.16,.05),tail,x,.82,-2.14)}
+ const led=new THREE.MeshBasicMaterial({color:0xfff5d7});for(const x of [-.68,.68])add(new THREE.BoxGeometry(.3,.11,.055),led,x,.87,2.17)
  add(new THREE.BoxGeometry(1.55,.08,.22),dark,0,1.91,-1.28);
  return g;
 }
