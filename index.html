@@ -44,6 +44,15 @@ for(let i=-3;i<=3;i++){road(0,i*42,500,13);road(i*42,0,13,500)}
 const buildingMats=[0x9b9a91,0x697b88,0xb3a18a,0x68706d,0x817b92].map(c=>mat(c));
 for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){if(Math.abs(x%1)<.1&&Math.abs(z%1)<.1){let bx=x*42+(x%2?13:-13),bz=z*42+(z%2?13:-13);if(Math.abs(bx)<22||Math.abs(bz)<22)continue;let h=8+Math.random()*27,w=9+Math.random()*9,d=9+Math.random()*9;let b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[Math.floor(Math.random()*buildingMats.length)]);b.position.set(bx,h/2,bz);b.castShadow=true;b.receiveShadow=true;scene.add(b);
  let roof=new THREE.Mesh(new THREE.BoxGeometry(w*.35,1,d*.35),mat(0x454a50));roof.position.set(bx,h+.5,bz);scene.add(roof);
+ // Repeating reflective window bands on the street-facing building walls.
+ const glassMat=new THREE.MeshStandardMaterial({color:0x9fc7d8,metalness:.35,roughness:.22,emissive:0x172d3a,emissiveIntensity:.12});
+ const cols=Math.max(2,Math.floor(w/2.5)),rows=Math.max(2,Math.floor(h/3.2));
+ for(let row=1;row<rows;row++)for(let col=0;col<cols;col++){
+  const wx=bx-w/2+(col+.5)*w/cols,wy=row*h/rows;
+  for(const face of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(w/cols*.48,1.05,.045),glassMat);win.position.set(wx,wy,bz+face*(d/2+.025));scene.add(win)}
+  const wz=bz-d/2+(col+.5)*d/cols;
+  for(const face of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(.045,1.05,d/cols*.48),glassMat);win.position.set(bx+face*(w/2+.025),wy,wz);scene.add(win)}
+ }
 }}
 
 // Extra city details: sidewalks, trees, street lamps and parked cars.
@@ -58,9 +67,23 @@ function addLamp(x,z){const poleMat=mat(0x34383c),pole=new THREE.Mesh(new THREE.
 for(let i=-5;i<=5;i++)for(const side of [-1,1]){addLamp(i*42+side*9,-9);addLamp(-9,i*42+side*9)}
 function parkedCar(x,z,color){const p=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(1.8,.58,3.5),mat(color,.38)),cab=new THREE.Mesh(new THREE.BoxGeometry(1.45,.68,1.7),mat(0x263440,.25));b.position.y=.72;cab.position.set(0,1.32,-.2);p.add(b,cab);p.position.set(x,0,z);p.rotation.y=Math.random()>.5?Math.PI/2:0;scene.add(p)}
 for(let i=-4;i<=4;i++)for(const side of [-1,1])parkedCar(i*42+side*5.6,11,[0xc83d43,0xd5d8dc,0x2775b8,0x292d35][Math.floor(Math.random()*4)]);
-function makeCar(){let g=new THREE.Group();let body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.65,4.2),mat(0x7d35e8,.35));body.position.y=.8;body.castShadow=true;g.add(body);let cabin=new THREE.Mesh(new THREE.BoxGeometry(1.65,.8,2),mat(0x202f3c,.25));cabin.position.set(0,1.48,-.25);cabin.castShadow=true;g.add(cabin);
- const wheelGeo=new THREE.CylinderGeometry(.42,.42,.28,16),wheelMat=mat(0x17191d);for(let x of [-1.08,1.08])for(let z of [-1.35,1.35]){let wh=new THREE.Mesh(wheelGeo,wheelMat);wh.rotation.z=Math.PI/2;wh.position.set(x,.48,z);wh.castShadow=true;g.add(wh)}
- let lightMat=new THREE.MeshBasicMaterial({color:0xfff1c2});for(let x of [-.72,.72]){let l=new THREE.Mesh(new THREE.BoxGeometry(.38,.18,.06),lightMat);l.position.set(x,.85,2.13);g.add(l)}return g}
+function makeCar(){
+ const g=new THREE.Group(),paint=mat(0x7132dc,.28),dark=mat(0x171c24,.42),glass= new THREE.MeshPhysicalMaterial({color:0x172d40,metalness:.35,roughness:.12,transparent:true,opacity:.88}),chrome=mat(0xb8c2ca,.25);
+ const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
+ add(new THREE.BoxGeometry(2.12,.48,4.25),paint,0,.78,0);
+ add(new THREE.BoxGeometry(2.02,.2,2.3),paint,0,1.03,-.85);
+ add(new THREE.BoxGeometry(1.98,.18,1.25),paint,0,1.02,1.48);
+ const cabin=add(new THREE.BoxGeometry(1.58,.78,2.02),glass,0,1.43,-.28);
+ add(new THREE.BoxGeometry(1.7,.09,2.12),paint,0,1.84,-.28);
+ for(const side of [-1,1]){add(new THREE.BoxGeometry(.07,.54,1.72),paint,side*.82,1.42,-.28);add(new THREE.BoxGeometry(.08,.08,.32),chrome,side*1.02,1.35,.65);add(new THREE.BoxGeometry(.12,.16,.28),paint,side*1.08,1.38,.72)}
+ add(new THREE.BoxGeometry(2.18,.22,.18),dark,0,.55,2.12);add(new THREE.BoxGeometry(2.18,.22,.18),dark,0,.55,-2.12);
+ const wheelGeo=new THREE.CylinderGeometry(.43,.43,.3,20),wheelMat=mat(0x111419,.8),hubMat=mat(0x9ca6b0,.28);
+ for(let x of [-1.08,1.08])for(let z of [-1.38,1.38]){const wh=add(wheelGeo,wheelMat,x,.48,z);wh.rotation.z=Math.PI/2;const hub=add(new THREE.CylinderGeometry(.2,.2,.315,16),hubMat,x,.48,z);hub.rotation.z=Math.PI/2}
+ const head=new THREE.MeshBasicMaterial({color:0xfff1c2}),tail=new THREE.MeshBasicMaterial({color:0xff2525});
+ for(let x of [-.72,.72]){add(new THREE.BoxGeometry(.42,.2,.05),head,x,.86,2.14);add(new THREE.BoxGeometry(.38,.16,.05),tail,x,.82,-2.14)}
+ add(new THREE.BoxGeometry(1.55,.08,.22),dark,0,1.91,-1.28);
+ return g;
+}
 const car=makeCar();car.position.set(0,0,8);scene.add(car);
 
 // Moving city traffic on the main east-west roads.
@@ -96,7 +119,10 @@ document.getElementById('reset').onclick=()=>{car.position.set(0,0,8);heading=0;
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(document.hidden)return;
  if(keys.gas)velocity=Math.min(velocity+(keys.nitro?30:18)*dt,keys.nitro?48:32);else if(keys.brake)velocity=Math.max(velocity-28*dt,-10);else velocity*=Math.pow(.985,dt*60);
  if(Math.abs(velocity)>.25){let steer=(keys.left?1:0)-(keys.right?1:0);heading+=steer*dt*1.7*Math.min(1,Math.abs(velocity)/7)*Math.sign(velocity);car.position.x+=Math.sin(heading)*velocity*dt;car.position.z+=Math.cos(heading)*velocity*dt}
- for(const npc of traffic){npc.mesh.position.x+=npc.direction*npc.speed*dt;if(npc.mesh.position.x>245)npc.mesh.position.x=-245;if(npc.mesh.position.x< -245)npc.mesh.position.x=245}
+ for(const npc of traffic){npc.mesh.position.x+=npc.direction*npc.speed*dt;if(npc.mesh.position.x>245)npc.mesh.position.x=-245;if(npc.mesh.position.x< -245)npc.mesh.position.x=245;
+  const dx=car.position.x-npc.mesh.position.x,dz=car.position.z-npc.mesh.position.z;
+  if(dx*dx+dz*dz<8.5){velocity*=.88;document.getElementById('mission').textContent='TRAFFIC! Keep clear and reach the marker';}
+ }
  const wp=waypoints[waypointIndex];if(Math.hypot(car.position.x-wp.x,car.position.z-wp.z)<7){waypointIndex=(waypointIndex+1)%waypoints.length;setWaypoint()}marker.rotation.y+=dt*1.4;drawMap();
  car.rotation.y=heading;const target=new THREE.Vector3(car.position.x-Math.sin(heading)*10,6.5,car.position.z-Math.cos(heading)*10);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(car.position.x,1.1,car.position.z);
  document.getElementById('speedNum').textContent=Math.round(Math.abs(velocity)*3.6);renderer.render(scene,camera)}
