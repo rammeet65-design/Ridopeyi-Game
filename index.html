@@ -148,13 +148,13 @@ function addPedestrian(x,z,axis,dir,phase){
  const skin=skinMats[Math.floor(Math.random()*skinMats.length)];
  const torso=new THREE.Mesh(new THREE.BoxGeometry(.48,.72,.28),shirt);torso.position.y=1.18;torso.castShadow=true;person.add(torso);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),skin);head.position.y=1.68;head.castShadow=true;person.add(head);
- const legs=[];
+ const legs=[],arms=[];
  for(const side of [-1,1]){
   const leg=new THREE.Mesh(new THREE.BoxGeometry(.17,.62,.19),pants);leg.position.set(side*.13,.48,0);leg.castShadow=true;person.add(leg);legs.push(leg);
-  const arm=new THREE.Mesh(new THREE.BoxGeometry(.14,.58,.16),shirt);arm.position.set(side*.32,1.16,0);arm.castShadow=true;person.add(arm);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(.14,.58,.16),shirt);arm.position.set(side*.32,1.16,0);arm.castShadow=true;person.add(arm);arms.push(arm);
  }
  person.position.set(x,0,z);if(axis==="x")person.rotation.y=dir>0?Math.PI/2:-Math.PI/2;else person.rotation.y=dir>0?0:Math.PI;
- scene.add(person);pedestrians.push({mesh:person,axis,dir,phase,legs,home:axis==="x"?z:x});
+ scene.add(person);pedestrians.push({mesh:person,axis,dir,phase,legs,arms,home:axis==="x"?z:x});
 }
 for(let i=-4;i<=4;i++){
  for(const side of [-1,1]){
@@ -192,7 +192,7 @@ const skylineMat=[0x64717a,0x77838a,0x596873].map(c=>mat(c));for(let i=0;i<34;i+
   if(walker.axis==="x"){p.x+=walker.dir*1.05*dt;if(p.x>235)p.x=-235;if(p.x< -235)p.x=235;}
   else{p.z+=walker.dir*1.05*dt;if(p.z>235)p.z=-235;if(p.z< -235)p.z=235;}
   const swing=Math.sin(clock.elapsedTime*5+walker.phase)*.42;
-  walker.legs[0].rotation.x=swing;walker.legs[1].rotation.x=-swing;
+  walker.legs[0].rotation.x=swing;walker.legs[1].rotation.x=-swing;walker.arms[0].rotation.x=-swing*.65;walker.arms[1].rotation.x=swing*.65;
  }
  for(const npc of traffic){npc.mesh.position.x+=npc.direction*npc.speed*dt;if(npc.mesh.position.x>245)npc.mesh.position.x=-245;if(npc.mesh.position.x< -245)npc.mesh.position.x=245;
   const dx=car.position.x-npc.mesh.position.x,dz=car.position.z-npc.mesh.position.z;
