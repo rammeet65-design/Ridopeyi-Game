@@ -21,7 +21,7 @@
 </head>
 <body>
 <div id="loading">BUILDING THE CITY…</div>
-<div id="hud"><div id="brand">RIDOPEYI <span style="color:#b78cff">GAME</span></div><div id="hint">OPEN WORLD DRIVE • CITY TEST BUILD</div><div id="speed"><span id="speedNum">0</span><small>KM/H</small></div></div>
+<div id="hud"><div id="brand">RIDOPEYI <span style="color:#b78cff">GAME</span></div><div id="hint">OPEN WORLD DRIVE • CITY TEST BUILD</div><div id="speed"><span id="speedNum">0</span><small>KM/H</small><small id="gearNum" style="color:#c9a6ff;margin-top:4px">GEAR N</small></div></div>
 <button id="reset">↻ Reset car</button><button id="cameraMode" style="position:fixed;right:16px;top:124px;pointer-events:auto;border:1px solid #ffffff88;border-radius:12px;background:#101827aa;color:white;padding:9px 12px">Camera: Chase</button><div id="mission">MISSION: Reach the purple marker</div><div id="status">CITY • DAY</div><div id="toast">MISSION COMPLETE</div><canvas id="map" width="224" height="224"></canvas>
 <div id="controls">
  <div class="pad"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div>
@@ -201,7 +201,7 @@ const skylineMat=[0x64717a,0x77838a,0x596873].map(c=>mat(c));for(let i=0;i<34;i+
  const wp=waypoints[waypointIndex];if(Math.hypot(car.position.x-wp.x,car.position.z-wp.z)<7){missionCount++;waypointIndex=(waypointIndex+1)%waypoints.length;setWaypoint();showToast('CHECKPOINT '+missionCount+' COMPLETE')}marker.rotation.y+=dt*1.4;drawMap();
  if(performance.now()>toastUntil)document.getElementById('toast').style.opacity='0';document.getElementById('status').textContent='CITY • '+(day>.52?'DAY':'NIGHT')+' • CHECKPOINTS '+missionCount;
  car.rotation.y=heading;if(cockpitView){const inside=new THREE.Vector3(car.position.x+Math.sin(heading)*.28,1.48,car.position.z+Math.cos(heading)*.28);camera.position.lerp(inside,1-Math.pow(.001,dt));camera.lookAt(car.position.x+Math.sin(heading)*18,1.35,car.position.z+Math.cos(heading)*18)}else{const target=new THREE.Vector3(car.position.x-Math.sin(heading)*10,6.5,car.position.z-Math.cos(heading)*10);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(car.position.x,1.1,car.position.z)}
- document.getElementById('speedNum').textContent=Math.round(Math.abs(velocity)*3.6);renderer.render(scene,camera)}
+ const kmh=Math.round(Math.abs(velocity)*3.6);document.getElementById('speedNum').textContent=kmh;document.getElementById('gearNum').textContent='GEAR '+(velocity<-.5?'R':kmh<2?'N':kmh<35?'1':kmh<70?'2':kmh<115?'3':'4');camera.fov=65+Math.min(kmh/35,7);camera.updateProjectionMatrix();renderer.render(scene,camera)}
 animate();document.getElementById('loading').remove();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.gas=keys.brake=keys.left=keys.right=false}});
