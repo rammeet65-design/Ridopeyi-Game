@@ -41,6 +41,17 @@ function road(x,z,w,d){let m=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),roadM
  if(w>d){for(let xx=x-w/2+5;xx<x+w/2-2;xx+=10){let l=new THREE.Mesh(new THREE.BoxGeometry(4,.025,.16),lineMat);l.position.set(xx,.13,z);scene.add(l)}}else{for(let zz=z-d/2+5;zz<z+d/2-2;zz+=10){let l=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,4),lineMat);l.position.set(x,.13,zz);scene.add(l)}}
 }
 for(let i=-3;i<=3;i++){road(0,i*42,500,13);road(i*42,0,13,500)}
+const crossingMat=mat(0xe5e2d7);
+for(let ix=-2;ix<=2;ix++)for(let iz=-2;iz<=2;iz++){
+ const cx=ix*42,cz=iz*42;
+ for(const side of [-1,1])for(let n=0;n<7;n++){
+  const off=(n-3)*1.65;
+  const a=new THREE.Mesh(new THREE.BoxGeometry(1.05,.035,.95),crossingMat);
+  a.position.set(cx+off,.145,cz+side*8.1);scene.add(a);
+  const b=new THREE.Mesh(new THREE.BoxGeometry(.95,.035,1.05),crossingMat);
+  b.position.set(cx+side*8.1,.145,cz+off);scene.add(b);
+ }
+}
 const buildingMats=[0x9b9a91,0x697b88,0xb3a18a,0x68706d,0x817b92].map(c=>mat(c));
 for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){if(Math.abs(x%1)<.1&&Math.abs(z%1)<.1){let bx=x*42+(x%2?13:-13),bz=z*42+(z%2?13:-13);if(Math.abs(bx)<22||Math.abs(bz)<22)continue;let h=8+Math.random()*27,w=9+Math.random()*9,d=9+Math.random()*9;let b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[Math.floor(Math.random()*buildingMats.length)]);b.position.set(bx,h/2,bz);b.castShadow=true;b.receiveShadow=true;scene.add(b);
  let roof=new THREE.Mesh(new THREE.BoxGeometry(w*.35,1,d*.35),mat(0x454a50));roof.position.set(bx,h+.5,bz);scene.add(roof);
