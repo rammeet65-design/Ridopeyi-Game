@@ -115,6 +115,34 @@ const trafficColors=[0xd84a43,0xe0e2e5,0x2878b9,0xd0a52c,0x333943,0x4b9b72];
 for(let i=0;i<12;i++){const lane=[-42,0,42][i%3],direction=i%2===0?1:-1;const npc=makeTrafficCar(trafficColors[i%trafficColors.length]);npc.position.set(-220+(i*37)%440,0,lane+(direction>0?-2.5:2.5));npc.rotation.y=direction>0?Math.PI/2:-Math.PI/2;scene.add(npc);traffic.push({mesh:npc,direction,speed:7+(i%4)*2,hit:false})}
 
 
+// Pedestrians: simple animated city residents walking along sidewalks.
+const pedestrians=[];
+const skinMats=[0xc98f68,0x9b684d,0xe0b18a].map(c=>mat(c));
+const shirtMats=[0x315f9a,0x8c3f55,0x426b4b,0x333943,0xc18b35].map(c=>mat(c));
+const pantsMats=[0x252b35,0x4b5661,0x3b342e].map(c=>mat(c));
+function addPedestrian(x,z,axis,dir,phase){
+ const person=new THREE.Group();
+ const shirt=shirtMats[Math.floor(Math.random()*shirtMats.length)];
+ const pants=pantsMats[Math.floor(Math.random()*pantsMats.length)];
+ const skin=skinMats[Math.floor(Math.random()*skinMats.length)];
+ const torso=new THREE.Mesh(new THREE.BoxGeometry(.48,.72,.28),shirt);torso.position.y=1.18;torso.castShadow=true;person.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),skin);head.position.y=1.68;head.castShadow=true;person.add(head);
+ const legs=[];
+ for(const side of [-1,1]){
+  const leg=new THREE.Mesh(new THREE.BoxGeometry(.17,.62,.19),pants);leg.position.set(side*.13,.48,0);leg.castShadow=true;person.add(leg);legs.push(leg);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(.14,.58,.16),shirt);arm.position.set(side*.32,1.16,0);arm.castShadow=true;person.add(arm);
+ }
+ person.position.set(x,0,z);if(axis==="x")person.rotation.y=dir>0?Math.PI/2:-Math.PI/2;else person.rotation.y=dir>0?0:Math.PI;
+ scene.add(person);pedestrians.push({mesh:person,axis,dir,phase,legs,home:axis==="x"?z:x});
+}
+for(let i=-4;i<=4;i++){
+ for(const side of [-1,1]){
+  addPedestrian(-150+i*11, i*0+side*8.7, "x", i%2?1:-1, i*.7);
+  addPedestrian(i*8.7, -145+i*13, "z", i%2?-1:1, i*.9+1);
+ }
+}
+
+
 const keys={gas:false,brake:false,left:false,right:false,nitro:false};let velocity=0,heading=0;
 let waypointIndex=0,missionCount=0;let toastUntil=0;
 const waypoints=[new THREE.Vector3(84,0,0),new THREE.Vector3(84,0,84),new THREE.Vector3(0,0,84),new THREE.Vector3(-84,0,0)];
@@ -136,6 +164,13 @@ const skylineMat=[0x64717a,0x77838a,0x596873].map(c=>mat(c));for(let i=0;i<34;i+
  const cycle=(clock.elapsedTime/180)%(Math.PI*2),day=Math.max(0,Math.sin(cycle)*.5+.5);const sky=new THREE.Color().setHSL(.56,.34,.16+day*.48);scene.background.copy(sky);scene.fog.color.copy(sky);sun.intensity=.25+day*2.0;sun.position.set(Math.cos(cycle)*80,18+day*90,Math.sin(cycle)*65);
  if(keys.gas)velocity=Math.min(velocity+(keys.nitro?30:18)*dt,keys.nitro?48:32);else if(keys.brake)velocity=Math.max(velocity-28*dt,-10);else velocity*=Math.pow(.985,dt*60);
  if(Math.abs(velocity)>.25){let steer=(keys.left?1:0)-(keys.right?1:0);heading+=steer*dt*1.7*Math.min(1,Math.abs(velocity)/7)*Math.sign(velocity);car.position.x+=Math.sin(heading)*velocity*dt;car.position.z+=Math.cos(heading)*velocity*dt}
+ for(const walker of pedestrians){
+  const p=walker.mesh.position;
+  if(walker.axis==="x"){p.x+=walker.dir*1.05*dt;if(p.x>235)p.x=-235;if(p.x< -235)p.x=235;}
+  else{p.z+=walker.dir*1.05*dt;if(p.z>235)p.z=-235;if(p.z< -235)p.z=235;}
+  const swing=Math.sin(clock.elapsedTime*5+walker.phase)*.42;
+  walker.legs[0].rotation.x=swing;walker.legs[1].rotation.x=-swing;
+ }
  for(const npc of traffic){npc.mesh.position.x+=npc.direction*npc.speed*dt;if(npc.mesh.position.x>245)npc.mesh.position.x=-245;if(npc.mesh.position.x< -245)npc.mesh.position.x=245;
   const dx=car.position.x-npc.mesh.position.x,dz=car.position.z-npc.mesh.position.z;
   if(dx*dx+dz*dz<8.5){velocity*=.88;document.getElementById('mission').textContent='TRAFFIC! Keep clear and reach the marker';}
