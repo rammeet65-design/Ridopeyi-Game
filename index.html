@@ -241,8 +241,18 @@ const skylineMat=[0x64717a,0x77838a,0x596873].map(c=>mat(c));for(let i=0;i<34;i+
   // Traffic slows smoothly when the player's car is directly ahead in the same lane.
   const gap=(car.position.x-npc.mesh.position.x)*npc.direction;
   const sameLane=Math.abs(car.position.z-npc.mesh.position.z)<3.4;
-  const targetSpeed=sameLane&&gap>0&&gap<18?Math.max(0,npc.speed*(gap/18)):npc.speed;
-  npc.currentSpeed+=THREE.MathUtils.clamp(targetSpeed-npc.currentSpeed,-12*dt,7*dt);
+  // Follow other traffic in the same lane as well as the player's car.
+  let leaderGap=Infinity;
+  for(const other of traffic){
+   if(other===npc||other.direction!==npc.direction)continue;
+   const laneMatch=Math.abs(other.mesh.position.z-npc.mesh.position.z)<2.2;
+   const otherGap=(other.mesh.position.x-npc.mesh.position.x)*npc.direction;
+   if(laneMatch&&otherGap>0&&otherGap<leaderGap)leaderGap=otherGap;
+  }
+  const playerGap=sameLane&&gap>0?gap:Infinity;
+  const safeGap=Math.min(leaderGap,playerGap);
+  const targetSpeed=safeGap<22?Math.max(0,npc.speed*Math.min(1,Math.max(0,(safeGap-3)/19))):npc.speed;
+  npc.currentSpeed+=THREE.MathUtils.clamp(targetSpeed-npc.currentSpeed,-14*dt,6*dt);
   npc.mesh.position.x+=npc.direction*npc.currentSpeed*dt;
   if(npc.mesh.position.x>245)npc.mesh.position.x=-245;
   if(npc.mesh.position.x< -245)npc.mesh.position.x=245;
