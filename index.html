@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ridopeyi Game</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#8bb8d8;font-family:Arial,sans-serif;touch-action:none}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 5px #000}
+#brand{position:absolute;top:14px;left:14px;font-weight:900;font-size:18px;letter-spacing:2px}
+#hint{position:absolute;top:42px;left:14px;font-size:11px;opacity:.9}
+#speed{position:absolute;right:16px;top:14px;font-weight:800;font-size:22px;text-align:right}
+#speed small{display:block;font-size:10px;letter-spacing:2px}
+#controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}
+.pad{display:flex;gap:10px;pointer-events:auto}
+.ctrl{width:62px;height:62px;border:1px solid #ffffff88;border-radius:18px;background:#101827aa;color:#fff;font-size:24px;font-weight:bold;backdrop-filter:blur(8px);touch-action:none;user-select:none}
+.ctrl:active{background:#7848e8dd;transform:scale(.96)}
+#rightPad{align-items:end}
+#reset{position:fixed;right:16px;top:78px;pointer-events:auto;border:1px solid #ffffff88;border-radius:12px;background:#101827aa;color:white;padding:9px 12px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#101827;color:white;font-weight:bold;z-index:5}
+</style>
+</head>
+<body>
+<div id="loading">BUILDING THE CITY…</div>
+<div id="hud"><div id="brand">RIDOPEYI <span style="color:#b78cff">GAME</span></div><div id="hint">OPEN WORLD DRIVE • CITY TEST BUILD</div><div id="speed"><span id="speedNum">0</span><small>KM/H</small></div></div>
+<button id="reset">↻ Reset car</button>
+<div id="controls">
+ <div class="pad"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div>
+ <div class="pad" id="rightPad"><button class="ctrl" data-key="brake">▼</button><button class="ctrl" data-key="gas">▲</button></div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bb8d8);scene.fog=new THREE.Fog(0x8bb8d8,95,280);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x536044,2));
+const sun=new THREE.DirectionalLight(0xfff0d6,2.2);sun.position.set(-50,90,40);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),mat(0x587b4a));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const roadMat=mat(0x30343b),lineMat=mat(0xe8dfb6),sideMat=mat(0x777d80);
+function road(x,z,w,d){let m=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),roadMat);m.position.set(x,.06,z);m.receiveShadow=true;scene.add(m);
+ if(w>d){for(let xx=x-w/2+5;xx<x+w/2-2;xx+=10){let l=new THREE.Mesh(new THREE.BoxGeometry(4,.025,.16),lineMat);l.position.set(xx,.13,z);scene.add(l)}}else{for(let zz=z-d/2+5;zz<z+d/2-2;zz+=10){let l=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,4),lineMat);l.position.set(x,.13,zz);scene.add(l)}}
+}
+for(let i=-3;i<=3;i++){road(0,i*42,500,13);road(i*42,0,13,500)}
+const buildingMats=[0x9b9a91,0x697b88,0xb3a18a,0x68706d,0x817b92].map(c=>mat(c));
+for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){if(Math.abs(x%1)<.1&&Math.abs(z%1)<.1){let bx=x*42+(x%2?13:-13),bz=z*42+(z%2?13:-13);if(Math.abs(bx)<22||Math.abs(bz)<22)continue;let h=8+Math.random()*27,w=9+Math.random()*9,d=9+Math.random()*9;let b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[Math.floor(Math.random()*buildingMats.length)]);b.position.set(bx,h/2,bz);b.castShadow=true;b.receiveShadow=true;scene.add(b);
+ let roof=new THREE.Mesh(new THREE.BoxGeometry(w*.35,1,d*.35),mat(0x454a50));roof.position.set(bx,h+.5,bz);scene.add(roof);
+}}
+function makeCar(){let g=new THREE.Group();let body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.65,4.2),mat(0x7d35e8,.35));body.position.y=.8;body.castShadow=true;g.add(body);let cabin=new THREE.Mesh(new THREE.BoxGeometry(1.65,.8,2),mat(0x202f3c,.25));cabin.position.set(0,1.48,-.25);cabin.castShadow=true;g.add(cabin);
+ const wheelGeo=new THREE.CylinderGeometry(.42,.42,.28,16),wheelMat=mat(0x17191d);for(let x of [-1.08,1.08])for(let z of [-1.35,1.35]){let wh=new THREE.Mesh(wheelGeo,wheelMat);wh.rotation.z=Math.PI/2;wh.position.set(x,.48,z);wh.castShadow=true;g.add(wh)}
+ let lightMat=new THREE.MeshBasicMaterial({color:0xfff1c2});for(let x of [-.72,.72]){let l=new THREE.Mesh(new THREE.BoxGeometry(.38,.18,.06),lightMat);l.position.set(x,.85,2.13);g.add(l)}return g}
+const car=makeCar();car.position.set(0,0,8);scene.add(car);
+const keys={gas:false,brake:false,left:false,right:false};let velocity=0,heading=0;
+function bind(btn,key){const down=e=>{e.preventDefault();keys[key]=true},up=e=>{e.preventDefault();keys[key]=false};btn.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(ev=>btn.addEventListener(ev,up))}
+document.querySelectorAll('[data-key]').forEach(b=>bind(b,b.dataset.key));
+addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')keys.gas=true;if(e.key==='ArrowDown'||e.key==='s')keys.brake=true;if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;if(e.key==='ArrowRight'||e.key==='d')keys.right=true});
+addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='w')keys.gas=false;if(e.key==='ArrowDown'||e.key==='s')keys.brake=false;if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;if(e.key==='ArrowRight'||e.key==='d')keys.right=false});
+document.getElementById('reset').onclick=()=>{car.position.set(0,0,8);heading=0;velocity=0;car.rotation.y=0};
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(document.hidden)return;
+ if(keys.gas)velocity=Math.min(velocity+18*dt,32);else if(keys.brake)velocity=Math.max(velocity-28*dt,-10);else velocity*=Math.pow(.985,dt*60);
+ if(Math.abs(velocity)>.25){let steer=(keys.left?1:0)-(keys.right?1:0);heading+=steer*dt*1.7*Math.min(1,Math.abs(velocity)/7)*Math.sign(velocity);car.position.x+=Math.sin(heading)*velocity*dt;car.position.z+=Math.cos(heading)*velocity*dt}
+ car.rotation.y=heading;const target=new THREE.Vector3(car.position.x-Math.sin(heading)*10,6.5,car.position.z-Math.cos(heading)*10);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(car.position.x,1.1,car.position.z);
+ document.getElementById('speedNum').textContent=Math.round(Math.abs(velocity)*3.6);renderer.render(scene,camera)}
+animate();document.getElementById('loading').remove();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.gas=keys.brake=keys.left=keys.right=false}});
+</script></body></html>
