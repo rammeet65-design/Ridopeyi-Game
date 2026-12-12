@@ -175,7 +175,7 @@ function makeTrafficCar(color){
  return g;
 }
 const trafficColors=[0xd84a43,0xe0e2e5,0x2878b9,0xd0a52c,0x333943,0x4b9b72];
-for(let i=0;i<12;i++){const lane=[-42,0,42][i%3],direction=i%2===0?1:-1;const npc=makeTrafficCar(trafficColors[i%trafficColors.length]);npc.position.set(-220+(i*37)%440,0,lane+(direction>0?-2.5:2.5));npc.rotation.y=direction>0?Math.PI/2:-Math.PI/2;scene.add(npc);traffic.push({mesh:npc,direction,speed:7+(i%4)*2,hit:false})}
+for(let i=0;i<12;i++){const lane=[-42,0,42][i%3],direction=i%2===0?1:-1,speed=7+(i%4)*2;const npc=makeTrafficCar(trafficColors[i%trafficColors.length]);npc.position.set(-220+(i*37)%440,0,lane+(direction>0?-2.5:2.5));npc.rotation.y=direction>0?Math.PI/2:-Math.PI/2;scene.add(npc);traffic.push({mesh:npc,direction,speed,currentSpeed:speed,hit:false})}
 
 
 // Pedestrians: simple animated city residents walking along sidewalks.
@@ -238,12 +238,17 @@ const skylineMat=[0x64717a,0x77838a,0x596873].map(c=>mat(c));for(let i=0;i<34;i+
  }
  collisionLock=Math.max(0,collisionLock-dt);
  for(const npc of traffic){
-  npc.mesh.position.x+=npc.direction*npc.speed*dt;
+  // Traffic slows smoothly when the player's car is directly ahead in the same lane.
+  const gap=(car.position.x-npc.mesh.position.x)*npc.direction;
+  const sameLane=Math.abs(car.position.z-npc.mesh.position.z)<3.4;
+  const targetSpeed=sameLane&&gap>0&&gap<18?Math.max(0,npc.speed*(gap/18)):npc.speed;
+  npc.currentSpeed+=THREE.MathUtils.clamp(targetSpeed-npc.currentSpeed,-12*dt,7*dt);
+  npc.mesh.position.x+=npc.direction*npc.currentSpeed*dt;
   if(npc.mesh.position.x>245)npc.mesh.position.x=-245;
   if(npc.mesh.position.x< -245)npc.mesh.position.x=245;
   const trafficLightsOn=day<.38||manualHeadlights;
   npc.mesh.userData.frontLamps.forEach(l=>l.material.color.setHex(trafficLightsOn?0xfff0bd:0x77715a));
-  npc.mesh.userData.rearLamps.forEach(l=>l.material.color.setHex(Math.abs(velocity)>1&&Math.abs(car.position.x-npc.mesh.position.x)<8?0xff2929:trafficLightsOn?0xb51f1f:0x4a0808));
+  npc.mesh.userData.rearLamps.forEach(l=>l.material.color.setHex(npc.currentSpeed<npc.speed-.6?0xff2929:trafficLightsOn?0xb51f1f:0x4a0808));
   const dx=car.position.x-npc.mesh.position.x,dz=car.position.z-npc.mesh.position.z;
   if(dx*dx+dz*dz<8.5&&collisionLock<=0){velocity*=.58;vehicleHealth=Math.max(0,vehicleHealth-(8+Math.min(12,Math.abs(velocity)*.35)));collisionLock=1.1;showToast('VEHICLE COLLISION');}
  }
